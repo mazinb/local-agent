@@ -28,11 +28,27 @@ extension Profile {
         return s
     }
 
-    /// Profiles stored before the dashboardURL field still decode.
+    init(id: UUID = UUID(),
+         name: String,
+         baseURL: String,
+         apiKey: String,
+         model: String = "hermes-agent",
+         isHermes: Bool = true,
+         dashboardURL: String = "") {
+        self.id = id
+        self.name = name
+        self.baseURL = baseURL
+        self.apiKey = apiKey
+        self.model = model
+        self.isHermes = isHermes
+        self.dashboardURL = dashboardURL
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, name, baseURL, apiKey, model, isHermes, dashboardURL
     }
 
+    /// Profiles stored before the dashboardURL field still decode.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
