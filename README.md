@@ -14,10 +14,10 @@ Local-first: your servers and keys stay on your phone (iOS Keychain). No account
 echo "API_SERVER_KEY=$(openssl rand -hex 24)" >> ~/.hermes/.env
 ```
 
-2. Enable the platform (if the gateway keeps an old config, also add the platform entry):
+2. Enable the API server platform and restart the gateway:
 
 ```bash
-hermes config set API_SERVER_ENABLED true
+hermes config set platforms.api_server.enabled true
 hermes gateway restart
 ```
 
