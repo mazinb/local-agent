@@ -26,7 +26,7 @@ struct ChatView: View {
 }
 
 struct TranscriptView: View {
-    @ObservedObject private var model: ChatModel
+    @StateObject private var model: ChatModel
     @State private var draft = ""
     let profile: Profile
 
