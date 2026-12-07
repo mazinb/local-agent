@@ -6,6 +6,21 @@ Local-first: your servers and keys stay on your phone (iOS Keychain). No account
 
 ## Pairing — two minutes
 
+### Fastest: ask your Hermes
+
+Paste this into any conversation with your agent — it runs itself and replies with the paste-able block you need:
+
+```text
+Set up pairing for the Local Agent iOS app: add a fresh API_SERVER_KEY to
+~/.hermes/.env, enable the api_server platform (hermes config set
+platforms.api_server.enabled true), restart the gateway, then send me a
+"Server URL / API key / Dashboard URL" block ready to paste into the app.
+The agent API must be reachable from my phone (LAN IP or tunnel — tell me
+whichever worked).
+```
+
+### Or do it by hand
+
 **On the Hermes machine** (one-time setup so the agent exposes an API):
 
 1. Add an API server key:
@@ -23,9 +38,15 @@ hermes gateway restart
 
 3. Make it reachable from your phone — either on the same network (find the box's IP: the API listens on `:8642`) or through a tunnel/Cloudflare to your Hermes domain.
 
+4. Optional but recommended: start the web dashboard if you want the full web app in a tab — port 9119 by default:
+
+```bash
+hermes dashboard --host 0.0.0.0 --port 9119
+```
+
 **In the app** (the quick-onboarding screen):
 
-4. Paste the server URL (e.g. `http://192.168.1.112:8642`) and the API key → **Connect**. That's it. You're paired; every later turn runs as the real agent — tools, memory, scheduled jobs.
+5. Paste the server URL + API key — or paste the whole setup text your agent sends back into **"Or paste setup info"**, and it fills the fields straight away. Hit **Connect**. Every later turn runs as the real agent — tools, memory, scheduled jobs. Add the **Dashboard URL** too and the full Hermes web app rides along as a second tab.
 
 Non-Hermes endpoint? Turn off "Hermes Agent", type the model name, same flow.
 

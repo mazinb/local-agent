@@ -65,6 +65,7 @@ private struct PairSheet: View {
     @State private var name = ""
     @State private var baseURL = ""
     @State private var apiKey = ""
+    @State private var dashboardURL = ""
     @State private var model = "hermes-agent"
     @State private var isHermes = true
     @State private var checking = false
@@ -89,7 +90,13 @@ private struct PairSheet: View {
                         .onChange(of: isHermes) { _, on in
                             model = on ? "hermes-agent" : ""
                         }
+                    TextField("Dashboard URL (optional)", text: $dashboardURL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
+
+                PasteSetupSection(name: $name, baseURL: $baseURL, apiKey: $apiKey, dashboardURL: $dashboardURL)
 
                 if let failure {
                     Text(failure).foregroundStyle(.red)
@@ -125,7 +132,8 @@ private struct PairSheet: View {
             baseURL: baseURL,
             apiKey: apiKey,
             model: model.isEmpty ? "hermes-agent" : model,
-            isHermes: isHermes)
+            isHermes: isHermes,
+            dashboardURL: dashboardURL)
         Task {
             defer { checking = false }
             do {

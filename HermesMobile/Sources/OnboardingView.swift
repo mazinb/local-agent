@@ -9,6 +9,7 @@ struct OnboardingView: View {
     @State private var name = ""
     @State private var baseURL = ""
     @State private var apiKey = ""
+    @State private var dashboardURL = ""
     @State private var model = "hermes-agent"
     @State private var isHermes = true
     @State private var checking = false
@@ -40,9 +41,17 @@ struct OnboardingView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
+                    TextField("Dashboard URL (optional)", text: $dashboardURL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 } header: {
                     Text("Endpoint type")
+                } footer: {
+                    Text("Dashboard URL unlocks the full Hermes web app as a tab in the app. Set it if your agent serves the web dashboard (e.g. https://your-box.ts.net).")
                 }
+
+                PasteSetupSection(name: $name, baseURL: $baseURL, apiKey: $apiKey, dashboardURL: $dashboardURL)
 
                 if let failure {
                     Section {
@@ -81,7 +90,8 @@ struct OnboardingView: View {
             baseURL: baseURL,
             apiKey: apiKey,
             model: model.isEmpty ? "hermes-agent" : model,
-            isHermes: isHermes)
+            isHermes: isHermes,
+            dashboardURL: dashboardURL)
         Task {
             defer { checking = false }
             do {
