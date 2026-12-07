@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Build + upload LocalAgent (com.getzoro.localagent) to App Store Connect / TestFlight.
-# Signed end-to-end automatically (-allowProvisioningUpdates) like the proven
-# health-ops pipeline; distribution identity: iPhone Distribution: mazin Biviji (Y4KNF8GPPR).
-# Auth for upload: ~/.asc/config.json (issuer_id + key_id + private_key_path)
-# or ASC_API_KEY_ID / ASC_API_ISSUER (+ AuthKey_<id>.p8).
+# Manual Release signing end-to-end (proven health pipeline; automatic + ASC-key
+# path is a dead end headless — no dev profile matches the API-created cert):
+#   - identity: "iPhone Distribution: mazin Biviji (Y4KNF8GPPR)" <-> profile
+#     "Local Agent AppStore CI" in ~/Library/MobileDevice/Provisioning Profiles/
+#   - belt: mints that profile via ASC API first if missing (scripts/mint_asc_assets.py)
+# Auth for upload: ~/.asc/config.json (issuer_id + key_id + private_key_path).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -15,13 +17,32 @@ fi
 
 xcodegen generate
 
+IDENTITY="iPhone Distribution: mazin Biviji (Y4KNF8GPPR)"
+PROFILE_NAME="Local Agent AppStore CI"
+
+if ! security find-identity -v -p codesigning "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null \
+  | grep -q "iPhone Distribution: mazin Biviji"; then
+  echo "Distribution identity not in login keychain."; exit 1
+fi
+
 ASC_API_KEY_ID="${ASC_API_KEY_ID:-${ASC_KEY_ID:-327KML23R2}}"
 ASC_API_ISSUER="${ASC_API_ISSUER:-${ASC_ISSUER_ID:-}}"
 if [[ -z "${ASC_API_ISSUER}" && -f "$HOME/.asc/config.json" ]]; then
   ASC_API_ISSUER="$(python3 -c 'import json,pathlib; print(json.loads(pathlib.Path.home().joinpath(".asc/config.json").read_text()).get("issuer_id") or "")' 2>/dev/null || true)"
 fi
-if [[ -z "${ASC_API_ISSUER}" ]]; then
-  echo "ASC API issuer unavailable — build only, no upload."; exit 1
+
+# The icon now lives in the asset catalog (Info.plist CFBundleIconName=read from it);
+# app-store validation requires the AppStore profile to include the distribution cert.
+PROFILE_INSTALLED=0
+for f in "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile; do
+  [[ -e "$f" ]] || continue
+  if security cms -D -i "$f" 2>/dev/null | grep -q "com.getzoro.localagent"; then
+    PROFILE_INSTALLED=1; break
+  fi
+done
+if [[ "$PROFILE_INSTALLED" -eq 0 ]]; then
+  echo "Profile '$PROFILE_NAME' (com.getzoro.localagent) not found — minting via ASC API…"
+  python3 "$ROOT/scripts/mint_asc_assets.py" || true
 fi
 
 ARCHIVE="$ROOT/build/LocalAgent.xcarchive"
@@ -29,17 +50,23 @@ EXPORT="$ROOT/build/export"
 rm -rf "$ARCHIVE" "$EXPORT"
 mkdir -p "$ROOT/build"
 
+EXTRA=()
+if [[ -n "${ASC_API_ISSUER}" ]]; then
+  EXTRA+=(-allowProvisioningUpdates -authenticationKeyPath "$(python3 -c 'import json,pathlib; print(pathlib.Path.home().joinpath(json.loads(pathlib.Path.home().joinpath(".asc/config.json").read_text()).get("private_key_path") or ".asc/AuthKey").expanduser())' 2>/dev/null || true)")
+fi
+
 xcodebuild \
   -project LocalAgent.xcodeproj \
   -scheme LocalAgent \
   -configuration Release \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates \
+  CODE_SIGN_STYLE=Manual \
+  PROVISIONING_PROFILE_SPECIFIER="${PROFILE_NAME}" \
+  CODE_SIGN_IDENTITY="${IDENTITY}" \
   archive
 
-EXPORT_PLIST="$ROOT/build/ExportOptions-local.plist"
-cat >"$EXPORT_PLIST" <<PLIST
+cat >"$ROOT/build/ExportOptions-local.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -51,9 +78,7 @@ cat >"$EXPORT_PLIST" <<PLIST
 	<key>uploadSymbols</key>
 	<true/>
 	<key>signingStyle</key>
-	<string>automatic</string>
-	<key>destination</key>
-	<string>export</string>
+	<string>manual</string>
 </dict>
 </plist>
 PLIST
@@ -61,13 +86,15 @@ PLIST
 xcodebuild \
   -exportArchive \
   -archivePath "$ARCHIVE" \
-  -exportOptionsPlist "$EXPORT_PLIST" \
-  -exportPath "$EXPORT" \
-  -allowProvisioningUpdates
+  -exportOptionsPlist "$ROOT/build/ExportOptions-local.plist" \
+  -exportPath "$EXPORT"
 
 IPA="$(ls -1t "$EXPORT"/*.ipa | head -n1)"
 echo "IPA: $IPA"
 
+if [[ -z "${ASC_API_ISSUER}" ]]; then
+  echo "ASC issuer unavailable — archive+export done, skipping upload."; exit 0
+fi
 echo "Uploading to App Store Connect via API key ${ASC_API_KEY_ID}…"
 xcrun altool --upload-app --type ios -f "$IPA" \
   --apiKey "${ASC_API_KEY_ID}" \
