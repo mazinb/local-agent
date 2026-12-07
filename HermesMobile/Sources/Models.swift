@@ -4,7 +4,7 @@ import Foundation
 /// served by the agent, tools + memory included) or any custom
 /// OpenAI-compatible endpoint the user supplies.
 struct Profile: Codable, Identifiable, Equatable {
-    var id: UUID
+    var id: UUID = UUID()
     var name: String
     var baseURL: String
     var apiKey: String
@@ -26,22 +26,6 @@ extension Profile {
         guard !s.isEmpty else { return nil }
         while s.hasSuffix("/") { s = String(s.dropLast()) }
         return s
-    }
-
-    init(id: UUID = UUID(),
-         name: String,
-         baseURL: String,
-         apiKey: String,
-         model: String = "hermes-agent",
-         isHermes: Bool = true,
-         dashboardURL: String = "") {
-        self.id = id
-        self.name = name
-        self.baseURL = baseURL
-        self.apiKey = apiKey
-        self.model = model
-        self.isHermes = isHermes
-        self.dashboardURL = dashboardURL
     }
 
     private enum CodingKeys: String, CodingKey {
