@@ -1,4 +1,4 @@
-name: HermesMobile
+name: LocalAgent
 options:
   bundleIdPrefix: com.getzoro
   deploymentTarget:
@@ -13,17 +13,19 @@ settings:
     CURRENT_PROJECT_VERSION: 1
     MARKETING_VERSION: "0.1.0"
 targets:
-  HermesMobile:
+  LocalAgent:
     type: application
     platform: iOS
     sources:
       - path: HermesMobile/Sources
+      - path: HermesMobile/Resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.getzoro.hermes
-        PRODUCT_NAME: HermesMobile
+        PRODUCT_BUNDLE_IDENTIFIER: com.getzoro.localagent
+        PRODUCT_NAME: LocalAgent
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Hermes
+        INFOPLIST_KEY_CFBundleDisplayName: "Local Agent"
+        INFOPLIST_KEY_CFBundleIconName: AppIcon
         INFOPLIST_KEY_LSRequiresIPhoneOS: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait

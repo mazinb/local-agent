@@ -9,7 +9,6 @@ struct Message: Identifiable, Codable {
 
 struct ChatView: View {
     @EnvironmentObject private var store: ProfileStore
-    @State private var draft = ""
 
     var body: some View {
         Group {
@@ -48,7 +47,7 @@ struct TranscriptView: View {
                     }
                     .padding()
                 }
-                .onChange(of: model.messages.last?.text) {
+                .onChange(of: model.messages.last?.text) { _, _ in
                     if let id = model.messages.last?.id {
                         proxy.scrollTo(id, anchor: .bottom)
                     }
@@ -144,7 +143,7 @@ final class ChatModel: ObservableObject {
 enum ChatHistory {
     private static func file(profileID: UUID) -> URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("hermes-chat-\(profileID.uuidString).json")
+        return base.appendingPathComponent("chat-\(profileID.uuidString).json")
     }
 
     static func load(profileID: UUID) -> [Message] {

@@ -5,7 +5,6 @@ import SwiftUI
 /// Setup hint inline so an unconfigured box is still a 2-minute pairing.
 struct OnboardingView: View {
     @EnvironmentObject private var store: ProfileStore
-    @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
     @State private var baseURL = ""
@@ -64,13 +63,13 @@ struct OnboardingView: View {
                     .disabled(baseURL.isEmpty || apiKey.isEmpty || checking)
                 }
             }
-            .navigationTitle("Hermes")
+            .navigationTitle("Local Agent")
         }
     }
 
     private var footerText: String {
         isHermes
-            ? "On the Hermes machine: set API_SERVER_ENABLED=true and API_SERVER_KEY=<key> in ~/.hermes/.env, restart hermes gateway, and paste the server URL + key here. Works for any OpenAI-compatible server, too."
+            ? "On the Hermes machine: set API_SERVER_ENABLED=true and API_SERVER_KEY=<a long random string> in ~/.hermes/.env; if the gateway keeps an old config, also add api_server under gateway.platforms in config.yaml. Restart the gateway, then paste the server URL + key here. Any OpenAI-compatible server works too."
             : "Any OpenAI-compatible base URL and key. Chat only, no agent tools."
     }
 

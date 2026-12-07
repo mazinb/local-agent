@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct HermesApp: App {
+struct LocalAgentApp: App {
     @StateObject private var profileStore = ProfileStore()
 
     var body: some Scene {

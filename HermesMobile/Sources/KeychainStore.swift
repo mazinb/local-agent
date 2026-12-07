@@ -4,7 +4,7 @@ import Security
 /// The whole profile list (URLs + API keys + model names) is one JSON blob in
 /// the iOS Keychain. Nothing touching a credential goes to UserDefaults.
 enum KeychainStore {
-    private static let service = "com.getzoro.hermes.profiles"
+    private static let service = "com.getzoro.localagent.profiles"
 
     static func save<T: Encodable>(_ value: T) {
         guard let data = try? JSONEncoder().encode(value) else { return }
